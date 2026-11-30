@@ -441,6 +441,7 @@ class _HeroBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bankCount = context.select<QuizProvider, int>((q) => q.totalBankCount);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -520,9 +521,9 @@ class _HeroBanner extends StatelessWidget {
             spacing: 8,
             runSpacing: 6,
             children: [
-              const _HeroBadge(
+              _HeroBadge(
                 icon: Icons.library_books_rounded,
-                label: '300 câu hỏi',
+                label: '$bankCount câu hỏi',
               ),
               const _HeroBadge(
                 icon: Icons.category_rounded,
