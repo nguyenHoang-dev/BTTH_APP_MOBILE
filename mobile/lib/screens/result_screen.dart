@@ -5,6 +5,7 @@ import '../models/localized_text.dart';
 import '../models/quiz_result.dart';
 import '../providers/settings_provider.dart';
 import 'ai_explanation_dialog.dart';
+import 'mock_interview_screen.dart';
 import 'widgets/state_views.dart';
 
 class ResultScreen extends StatefulWidget {
@@ -140,9 +141,15 @@ class _ResultScreenState extends State<ResultScreen> {
                       final q = w.question;
                       final isCorrect = w.isCorrect;
                       final chosen = w.selectedIndex >= 0
-                          ? q.options[w.selectedIndex].resolve(lang)
+                          ? q.options[w.selectedIndex].resolve(
+                              lang,
+                              englishFirst: q.isEnglishSubject,
+                            )
                           : '(Không trả lời)';
-                      final explanation = q.explanation?.resolve(lang);
+                      final explanation = q.explanation?.resolve(
+                        lang,
+                        englishFirst: q.isEnglishSubject,
+                      );
 
                       return Card(
                         margin: const EdgeInsets.symmetric(
@@ -187,7 +194,10 @@ class _ResultScreenState extends State<ResultScreen> {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                q.content.resolve(lang),
+                                q.content.resolve(
+                                  lang,
+                                  englishFirst: q.isEnglishSubject,
+                                ),
                                 style: theme.textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -206,7 +216,7 @@ class _ResultScreenState extends State<ResultScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '✓ Đáp án: ${q.correctOption.resolve(lang)}',
+                                '✓ Đáp án: ${q.correctOption.resolve(lang, englishFirst: q.isEnglishSubject)}',
                                 style: TextStyle(
                                   color: Colors.green.shade700,
                                   fontWeight: FontWeight.w700,
@@ -228,18 +238,31 @@ class _ResultScreenState extends State<ResultScreen> {
                                   ),
                                 ),
                               ],
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 6),
                               Align(
                                 alignment: Alignment.centerRight,
-                                child: FilledButton.tonalIcon(
-                                  icon: const Icon(Icons.auto_awesome, size: 17),
-                                  label: Text(
-                                    isCorrect
-                                        ? 'Hỏi AI phân tích thêm'
-                                        : 'Hỏi AI tại sao sai',
-                                  ),
-                                  onPressed: () =>
-                                      AIExplanationDialog.show(context, w),
+                                child: Wrap(
+                                  alignment: WrapAlignment.end,
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: [
+                                    OutlinedButton.icon(
+                                      icon: const Icon(Icons.record_voice_over_rounded, size: 17),
+                                      label: const Text('Phỏng vấn sâu câu này'),
+                                      onPressed: () =>
+                                          MockInterviewScreen.open(context, answer: w),
+                                    ),
+                                    FilledButton.tonalIcon(
+                                      icon: const Icon(Icons.auto_awesome, size: 17),
+                                      label: Text(
+                                        isCorrect
+                                            ? 'Hỏi AI phân tích thêm'
+                                            : 'Hỏi AI tại sao sai',
+                                      ),
+                                      onPressed: () =>
+                                          AIExplanationDialog.show(context, w),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],

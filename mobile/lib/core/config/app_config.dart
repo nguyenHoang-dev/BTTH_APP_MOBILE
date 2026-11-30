@@ -19,10 +19,10 @@ class AppConfig {
   /// Demo Mode mặc định khi khởi động app.
   static const bool demoModeByDefault = bool.fromEnvironment('DEMO_MODE');
 
-  /// Timeout cho mọi request tới server AI (Rubric: mọi request phải có timeout).
+  /// Timeout cho mọi request tới server AI (đủ cho Gemini tạo bộ nhiều câu OCR & fallback model).
   static const Duration connectTimeout = Duration(seconds: 15);
-  static const Duration sendTimeout = Duration(seconds: 15);
-  static const Duration receiveTimeout = Duration(seconds: 15);
+  static const Duration sendTimeout = Duration(seconds: 20);
+  static const Duration receiveTimeout = Duration(seconds: 65);
 
   /// Số câu mỗi lượt làm bài (random từ ngân hàng 300 câu).
   static const int questionsPerQuiz = 20;

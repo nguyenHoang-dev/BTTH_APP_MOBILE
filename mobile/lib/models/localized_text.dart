@@ -23,14 +23,17 @@ class LocalizedText {
 
   Map<String, dynamic> toJson() => {'vi': vi, 'en': en};
 
-  /// Lấy văn bản theo ngôn ngữ; `both` => "VI\nEN". Thiếu bản dịch -> dùng bản còn lại.
-  String resolve(AppLanguage lang) {
+  /// Lấy văn bản theo ngôn ngữ; `both` => "VI\nEN" (hoặc "EN\nVI" nếu [englishFirst] = true).
+  /// Thiếu bản dịch -> dùng bản còn lại.
+  String resolve(AppLanguage lang, {bool englishFirst = false}) {
     final safeVi = vi.isNotEmpty ? vi : en;
     final safeEn = en.isNotEmpty ? en : vi;
     return switch (lang) {
       AppLanguage.vi => safeVi,
       AppLanguage.en => safeEn,
-      AppLanguage.both => safeVi == safeEn ? safeVi : '$safeVi\n$safeEn',
+      AppLanguage.both => safeVi == safeEn
+          ? safeVi
+          : (englishFirst ? '$safeEn\n$safeVi' : '$safeVi\n$safeEn'),
     };
   }
 }

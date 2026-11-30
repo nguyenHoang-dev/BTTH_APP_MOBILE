@@ -305,7 +305,7 @@ class _QuizBody extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    q.content.resolve(lang),
+                    q.content.resolve(lang, englishFirst: q.isEnglishSubject),
                     key: const Key('question_text'),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -351,7 +351,7 @@ class _QuizBody extends StatelessWidget {
                             ),
                           ),
                           title: Text(
-                            q.options[i].resolve(lang),
+                            q.options[i].resolve(lang, englishFirst: q.isEnglishSubject),
                             style: TextStyle(
                               fontWeight: selected
                                   ? FontWeight.w700

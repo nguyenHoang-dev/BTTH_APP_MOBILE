@@ -7,12 +7,19 @@ import '../models/localized_text.dart';
 import '../models/question.dart';
 import '../models/quiz_result.dart';
 import '../repositories/ai_repository.dart';
+import '../repositories/demo_ai_repository.dart';
 
 /// Trạng thái của AIExplanationDialog.
 class AIProvider extends ChangeNotifier {
   AIProvider({required AIRepository aiRepository}) : _repo = aiRepository;
 
   final AIRepository _repo;
+
+  MockInterviewGateway get interviewGateway {
+    final repo = _repo;
+    if (repo is MockInterviewGateway) return repo as MockInterviewGateway;
+    return DemoAIRepository();
+  }
 
   ViewState<AIExplanation> _state = const IdleState();
   ViewState<AIExplanation> get state => _state;
@@ -65,10 +72,11 @@ class AIProvider extends ChangeNotifier {
   }
 
   /// Sinh câu hỏi trắc nghiệm song ngữ từ văn bản OCR (Mục 2.2 Kế hoạch 8.8).
-  Future<({String source, List<Question> questions})> generateQuestionsFromOcr({
+  /// [count] = 0: tự động nhận toàn bộ câu có trong văn bản OCR.
+  Future<({String source, List<Question> questions, String? notice})> generateQuestionsFromOcr({
     required String ocrText,
     required String category,
-    int count = 3,
+    int count = 0,
   }) async {
     final repo = _repo;
     if (repo is AIRepositoryImpl) {
@@ -83,7 +91,9 @@ class AIProvider extends ChangeNotifier {
       questions: AIRepositoryImpl.buildDemoOcrQuestions(
         ocrText: ocrText,
         category: category,
+        count: count,
       ),
+      notice: 'Đang dùng dữ liệu Demo cục bộ.',
     );
   }
 

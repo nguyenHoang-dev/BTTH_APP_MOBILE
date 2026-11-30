@@ -51,12 +51,18 @@ class _AIExplanationDialogState extends State<AIExplanationDialog> {
         widget.answer.selectedIndex >= 0 &&
         widget.answer.selectedIndex < q.options.length;
     final selectedText = hasSelection
-        ? q.options[widget.answer.selectedIndex].resolve(lang)
+        ? q.options[widget.answer.selectedIndex].resolve(
+            lang,
+            englishFirst: q.isEnglishSubject,
+          )
         : (lang == AppLanguage.en ? '(No answer)' : '(Chưa chọn)');
-    final correctText = q.correctOption.resolve(lang);
+    final correctText = q.correctOption.resolve(
+      lang,
+      englishFirst: q.isEnglishSubject,
+    );
 
     final buffer = StringBuffer()
-      ..writeln('Câu hỏi: ${q.content.resolve(lang)}')
+      ..writeln('Câu hỏi: ${q.content.resolve(lang, englishFirst: q.isEnglishSubject)}')
       ..writeln(
         'Đã chọn: $selectedText ${isCorrect ? "(Chính xác)" : "(Chưa đúng)"}',
       )
@@ -194,9 +200,15 @@ class _QuestionSummaryHeader extends StatelessWidget {
     final hasSelection =
         answer.selectedIndex >= 0 && answer.selectedIndex < q.options.length;
     final selectedText = hasSelection
-        ? q.options[answer.selectedIndex].resolve(language)
+        ? q.options[answer.selectedIndex].resolve(
+            language,
+            englishFirst: q.isEnglishSubject,
+          )
         : (language == AppLanguage.en ? '(No answer)' : '(Chưa trả lời)');
-    final correctText = q.correctOption.resolve(language);
+    final correctText = q.correctOption.resolve(
+      language,
+      englishFirst: q.isEnglishSubject,
+    );
     final colorScheme = Theme.of(context).colorScheme;
     final selectedColor = isCorrect ? Colors.green.shade700 : colorScheme.error;
 
@@ -215,7 +227,7 @@ class _QuestionSummaryHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            q.content.resolve(language),
+            q.content.resolve(language, englishFirst: q.isEnglishSubject),
             key: const Key('ai_dialog_question_text'),
             maxLines: 3,
             overflow: TextOverflow.ellipsis,

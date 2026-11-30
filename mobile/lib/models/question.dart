@@ -24,6 +24,12 @@ class Question {
 
   LocalizedText get correctOption => options[correctIndex];
 
+  /// Tài liệu / câu hỏi thuộc môn Tiếng Anh (ưu tiên xuất tiếng Anh lên trước, tiếng Việt ở dưới).
+  bool get isEnglishSubject {
+    final lower = category.toLowerCase();
+    return lower.contains('tiếng anh') || lower.contains('english');
+  }
+
   factory Question.fromJson(Map<String, dynamic> json) {
     final options = (json['options'] as List)
         .map((e) => LocalizedText.fromJson(e as Map<String, dynamic>))

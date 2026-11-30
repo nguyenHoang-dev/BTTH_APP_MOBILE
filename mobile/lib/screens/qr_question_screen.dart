@@ -211,7 +211,10 @@ class QrQuestionScreen extends StatefulWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        question.content.resolve(lang),
+                        question.content.resolve(
+                          lang,
+                          englishFirst: question.isEnglishSubject,
+                        ),
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -367,17 +370,24 @@ class _QrQuestionScreenState extends State<QrQuestionScreen>
               ),
               const SizedBox(height: 10),
               Text(
-                question.content.vi,
+                question.isEnglishSubject
+                    ? question.content.resolve(AppLanguage.en)
+                    : question.content.resolve(AppLanguage.vi),
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14.5,
                 ),
               ),
-              if (question.content.en.isNotEmpty &&
+              if ((question.isEnglishSubject
+                      ? question.content.resolve(AppLanguage.vi)
+                      : question.content.resolve(AppLanguage.en))
+                  .isNotEmpty &&
                   question.content.en != question.content.vi) ...[
                 const SizedBox(height: 4),
                 Text(
-                  question.content.en,
+                  question.isEnglishSubject
+                      ? question.content.resolve(AppLanguage.vi)
+                      : question.content.resolve(AppLanguage.en),
                   style: TextStyle(
                     fontSize: 13,
                     fontStyle: FontStyle.italic,
@@ -420,7 +430,7 @@ class _QrQuestionScreenState extends State<QrQuestionScreen>
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '${String.fromCharCode(65 + i)}. ${question.options[i].resolve(AppLanguage.both)}',
+                          '${String.fromCharCode(65 + i)}. ${question.options[i].resolve(AppLanguage.both, englishFirst: question.isEnglishSubject)}',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: i == question.correctIndex
@@ -435,7 +445,7 @@ class _QrQuestionScreenState extends State<QrQuestionScreen>
               if (question.explanation != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Giải thích: ${question.explanation!.vi}',
+                  'Giải thích: ${question.explanation!.resolve(AppLanguage.both, englishFirst: question.isEnglishSubject)}',
                   style: TextStyle(
                     fontSize: 12.5,
                     color: Colors.grey.shade800,
@@ -882,7 +892,7 @@ class _QrQuestionScreenState extends State<QrQuestionScreen>
                     child: Text('#${q.id}', style: const TextStyle(fontSize: 11)),
                   ),
                   title: Text(
-                    q.content.resolve(lang),
+                    q.content.resolve(lang, englishFirst: q.isEnglishSubject),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
@@ -930,7 +940,7 @@ class _QrQuestionScreenState extends State<QrQuestionScreen>
                   ),
                 ),
                 title: Text(
-                  q.content.resolve(lang),
+                  q.content.resolve(lang, englishFirst: q.isEnglishSubject),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),

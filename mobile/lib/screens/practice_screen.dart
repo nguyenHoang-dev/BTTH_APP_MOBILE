@@ -8,6 +8,7 @@ import '../models/quiz_result.dart';
 import '../providers/practice_provider.dart';
 import '../providers/settings_provider.dart';
 import 'ai_explanation_dialog.dart';
+import 'mock_interview_screen.dart';
 import 'qr_question_screen.dart';
 import 'widgets/state_views.dart';
 
@@ -247,6 +248,8 @@ class _PracticeBody extends StatelessWidget {
     'khối 18. tích hợp nền tảng và mã gốc': 'Block 18. Platform Integration',
     'khối 19. triển khai': 'Block 19. Deployment',
     'khối 20. ai trong flutter': 'Block 20. AI in Flutter',
+    'tiếng anh - ngữ pháp (grammar)': 'English - Grammar',
+    'tiếng anh - từ vựng & đọc hiểu': 'English - Vocabulary & Reading',
   };
 
   String _getCategoryLabel(String catKey) {
@@ -401,7 +404,7 @@ class _PracticeBody extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        q.content.resolve(lang),
+                        q.content.resolve(lang, englishFirst: q.isEnglishSubject),
                         key: const Key('practice_question_text'),
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
@@ -519,7 +522,10 @@ class _PracticeBody extends StatelessWidget {
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           leading: leadingWidget,
           title: Text(
-            question.options[optionIndex].resolve(lang),
+            question.options[optionIndex].resolve(
+              lang,
+              englishFirst: question.isEnglishSubject,
+            ),
             style: TextStyle(
               fontSize: 15,
               fontWeight: isUserPick || (isAnswered && isCorrectOption)
@@ -536,7 +542,10 @@ class _PracticeBody extends StatelessWidget {
 
   Widget _buildExplanationSection(BuildContext context, {required Question question}) {
     final isCorrect = practice.isCurrentCorrect;
-    final explanation = question.explanation?.resolve(lang);
+    final explanation = question.explanation?.resolve(
+      lang,
+      englishFirst: question.isEnglishSubject,
+    );
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -608,7 +617,10 @@ class _PracticeBody extends StatelessWidget {
                             ),
                           ),
                           TextSpan(
-                            text: question.correctOption.resolve(lang),
+                            text: question.correctOption.resolve(
+                              lang,
+                              englishFirst: question.isEnglishSubject,
+                            ),
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: Colors.green.shade800,
@@ -658,6 +670,28 @@ class _PracticeBody extends StatelessWidget {
                   AppLanguage.vi => 'Hỏi AI giải thích sâu hơn',
                   AppLanguage.en => 'Ask AI for detailed explanation',
                   AppLanguage.both => 'Hỏi AI giải thích • Ask AI',
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('mock_interview_button'),
+              onPressed: () {
+                final answer = UserAnswer(
+                  question: question,
+                  selectedIndex: practice.selectedAnswer ?? 0,
+                );
+                MockInterviewScreen.open(context, answer: answer);
+              },
+              icon: const Icon(Icons.record_voice_over_rounded, size: 18),
+              label: Text(
+                switch (lang) {
+                  AppLanguage.vi => 'Phỏng vấn sâu câu này',
+                  AppLanguage.en => 'Mock interview this question',
+                  AppLanguage.both => 'Phỏng vấn sâu câu này • Mock Interview',
                 },
               ),
             ),
