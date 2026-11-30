@@ -52,5 +52,38 @@ async function explainAnswer(req, res, next) {
   }
 }
 
-module.exports = { explainAnswer };
+async function generateOcrQuestions(req, res, next) {
+  try {
+    const body = req.body || {};
+    const ocrText = requireString(body, 'ocrText');
+    const category = typeof body.category === 'string' && body.category.trim().length > 0
+      ? body.category.trim()
+      : 'Khối 1. Ngôn ngữ Dart';
+    const count = Number.isInteger(body.count) && body.count >= 1 && body.count <= 5
+      ? body.count
+      : 3;
+
+    const result = await geminiService.generateQuestionsFromOcr({
+      ocrText,
+      category,
+      count,
+    });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function createStudyPlan(req, res, next) {
+  try {
+    const body = req.body || {};
+    const stats = Array.isArray(body.stats) ? body.stats.slice(0, 25) : [];
+    const result = await geminiService.generateStudyPlan({ stats });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { explainAnswer, generateOcrQuestions, createStudyPlan };
 

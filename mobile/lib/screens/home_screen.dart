@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,9 +7,11 @@ import '../core/state/view_state.dart';
 import '../models/exam_subject.dart';
 import '../models/localized_text.dart';
 import '../models/quiz_result.dart';
+import '../providers/ai_provider.dart';
 import '../providers/history_provider.dart';
 import '../providers/quiz_provider.dart';
 import '../providers/settings_provider.dart';
+import 'ocr_question_screen.dart';
 import 'practice_screen.dart';
 import 'qr_question_screen.dart';
 import 'quiz_screen.dart';
@@ -70,6 +73,126 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     context.read<HistoryProvider>().load();
     context.read<QuizProvider>().loadSubjectCounts();
+  }
+
+  Future<void> _openOcrScreen() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const OcrQuestionScreen(),
+      ),
+    );
+    if (!mounted) return;
+    context.read<HistoryProvider>().load();
+    context.read<QuizProvider>().loadSubjectCounts();
+  }
+
+  Future<void> _showAiStudyPlanDialog(List<CategoryStat> stats) async {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    final plan = await context.read<AIProvider>().generateStudyPlan(stats);
+    if (!mounted) return;
+    Navigator.of(context).pop(); // Đóng loading
+
+    final sorted = [...stats]..sort((a, b) => a.accuracy.compareTo(b.accuracy));
+    final weakestCategory = sorted.isNotEmpty ? sorted.first.category : null;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(
+          Icons.psychology_alt_rounded,
+          size: 36,
+          color: Theme.of(ctx).colorScheme.primary,
+        ),
+        title: Text(
+          plan.source == 'gemini'
+              ? 'Lộ trình học cá nhân hóa (Gemini AI)'
+              : 'Lộ trình học cá nhân hóa (Chế độ Demo)',
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(ctx).colorScheme.primaryContainer.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  plan.summary,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Kế hoạch ôn tập đề xuất:',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+              ),
+              const SizedBox(height: 6),
+              for (final step in plan.schedule)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 17,
+                        color: Color(0xFF0D9488),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          step,
+                          style: const TextStyle(fontSize: 13, height: 1.35),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.amber.shade300),
+                ),
+                child: Text(
+                  '💡 Mẹo từ AI: ${plan.tip}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.amber.shade900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Đóng'),
+          ),
+          if (weakestCategory != null)
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _openPractice(initialCategory: weakestCategory);
+              },
+              icon: const Icon(Icons.play_arrow_rounded, size: 18),
+              label: const Text('Ôn khối yếu nhất ngay'),
+            ),
+        ],
+      ),
+    );
   }
 
   /// Hỏi xác nhận bằng AlertDialog rồi mới xóa (an toàn dữ liệu).
@@ -265,6 +388,19 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.qr_code_scanner_rounded),
             label: const Text('Quét & Chia sẻ mã QR câu hỏi trắc nghiệm'),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('home_ocr_button'),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: const Color(0xFFF0FDFA),
+              foregroundColor: const Color(0xFF0F766E),
+              side: const BorderSide(color: Color(0xFF2DD4BF), width: 1.2),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            ),
+            onPressed: _openOcrScreen,
+            icon: const Icon(Icons.document_scanner_rounded),
+            label: const Text('Chụp ảnh OCR tạo câu hỏi bằng Gemini AI'),
+          ),
           const SizedBox(height: 14),
           _QuickCategoryStrip(onSelectCategory: (cat) => _openPractice(initialCategory: cat)),
           const SizedBox(height: 20),
@@ -272,6 +408,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _AdaptiveStudyPlanCard(
               stats: history.categoryStats,
               onPracticeCategory: (cat) => _openPractice(initialCategory: cat),
+              onGenerateAiStudyPlan: () => _showAiStudyPlanDialog(history.categoryStats),
             ),
             const SizedBox(height: 18),
             _SectionHeader(
@@ -990,15 +1127,31 @@ class _Stat extends StatelessWidget {
   }
 }
 
-/// Thẻ Biểu đồ phân bố năng lực & Gợi ý lộ trình ôn tập khắc phục điểm yếu (Adaptive Study Plan).
+/// Thẻ Biểu đồ cột fl_chart 20 khối kiến thức & Gợi ý lộ trình ôn tập khắc phục điểm yếu (STT 5 & STT 6).
 class _AdaptiveStudyPlanCard extends StatelessWidget {
   const _AdaptiveStudyPlanCard({
     required this.stats,
     required this.onPracticeCategory,
+    required this.onGenerateAiStudyPlan,
   });
 
   final List<CategoryStat> stats;
   final ValueChanged<String> onPracticeCategory;
+  final VoidCallback onGenerateAiStudyPlan;
+
+  static Color _barColor(double accuracy) {
+    if (accuracy >= 0.8) return const Color(0xFF16A34A);
+    if (accuracy >= 0.5) return const Color(0xFFD97706);
+    return const Color(0xFFDC2626);
+  }
+
+  static String _shortBlockLabel(String category, int index) {
+    final match = RegExp(r'Khối\s*(\d+)', caseSensitive: false).firstMatch(category);
+    if (match != null) return 'K${match.group(1)}';
+    final short = category.trim();
+    if (short.length <= 4) return short;
+    return 'K${index + 1}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1026,6 +1179,7 @@ class _AdaptiveStudyPlanCard extends StatelessWidget {
         .toList(growable: false);
     final topTarget =
         weakestList.isNotEmpty ? weakestList.first : sortedByWeakest.first;
+    final chartItems = stats.take(20).toList(growable: false);
 
     return Card(
       child: Padding(
@@ -1042,7 +1196,7 @@ class _AdaptiveStudyPlanCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
-                    Icons.auto_graph_rounded,
+                    Icons.bar_chart_rounded,
                     color: colorScheme.primary,
                     size: 20,
                   ),
@@ -1053,13 +1207,13 @@ class _AdaptiveStudyPlanCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Biểu đồ năng lực & Lộ trình ôn tập AI',
+                        'Biểu đồ năng lực (fl_chart) & Lộ trình AI',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       Text(
-                        'Phân tích ${stats.length} khối kiến thức đã làm bài',
+                        'Trực quan hóa tỷ lệ đúng trên ${stats.length} khối kiến thức',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -1069,33 +1223,110 @@ class _AdaptiveStudyPlanCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: SizedBox(
-                height: 12,
-                child: Row(
-                  children: [
-                    if (strongCount > 0)
-                      Expanded(
-                        flex: strongCount,
-                        child: Container(color: const Color(0xFF16A34A)),
+            const SizedBox(height: 16),
+            // Biểu đồ cột tương tác fl_chart (STT 5 trong Kế hoạch 8.8)
+            SizedBox(
+              height: 180,
+              child: BarChart(
+                BarChartData(
+                  maxY: 100,
+                  minY: 0,
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: 25,
+                    getDrawingHorizontalLine: (value) => FlLine(
+                      color: Colors.grey.withValues(alpha: 0.2),
+                      strokeWidth: 1,
+                    ),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  barTouchData: BarTouchData(
+                    enabled: true,
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        final stat = chartItems[group.x];
+                        return BarTooltipItem(
+                          '${stat.category}\n${rod.toY.round()}% (${stat.correct}/${stat.total})',
+                          const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11.5,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 34,
+                        interval: 50,
+                        getTitlesWidget: (value, meta) => Text(
+                          '${value.toInt()}%',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: Colors.grey,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
-                    if (mediumCount > 0)
-                      Expanded(
-                        flex: mediumCount,
-                        child: Container(color: const Color(0xFFD97706)),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 24,
+                        getTitlesWidget: (value, meta) {
+                          final idx = value.toInt();
+                          if (idx < 0 || idx >= chartItems.length) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              _shortBlockLabel(chartItems[idx].category, idx),
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    if (weakCount > 0)
-                      Expanded(
-                        flex: weakCount,
-                        child: Container(color: const Color(0xFFDC2626)),
+                    ),
+                  ),
+                  barGroups: [
+                    for (var i = 0; i < chartItems.length; i++)
+                      BarChartGroupData(
+                        x: i,
+                        barRods: [
+                          BarChartRodData(
+                            toY: (chartItems[i].accuracy * 100).clamp(4, 100),
+                            width: chartItems.length > 12 ? 8 : 14,
+                            color: _barColor(chartItems[i].accuracy),
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(4),
+                            ),
+                            backDrawRodData: BackgroundBarChartRodData(
+                              show: true,
+                              toY: 100,
+                              color: Colors.grey.withValues(alpha: 0.1),
+                            ),
+                          ),
+                        ],
                       ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 12,
               runSpacing: 4,
@@ -1160,6 +1391,13 @@ class _AdaptiveStudyPlanCard extends StatelessWidget {
                 ),
               const SizedBox(height: 8),
             ],
+            FilledButton.icon(
+              key: const Key('ai_study_plan_button'),
+              onPressed: onGenerateAiStudyPlan,
+              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              label: const Text('Phân tích Lộ trình học cá nhân hóa bằng AI'),
+            ),
+            const SizedBox(height: 8),
             FilledButton.tonalIcon(
               key: const Key('adaptive_study_button'),
               onPressed: () => onPracticeCategory(topTarget.category),

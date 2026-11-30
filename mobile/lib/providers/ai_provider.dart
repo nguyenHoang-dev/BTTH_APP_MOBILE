@@ -4,6 +4,7 @@ import '../core/errors/app_exception.dart';
 import '../core/state/view_state.dart';
 import '../models/ai_explanation.dart';
 import '../models/localized_text.dart';
+import '../models/question.dart';
 import '../models/quiz_result.dart';
 import '../repositories/ai_repository.dart';
 
@@ -61,5 +62,47 @@ class AIProvider extends ChangeNotifier {
     _requestId++;
     _state = const IdleState();
     notifyListeners();
+  }
+
+  /// Sinh câu hỏi trắc nghiệm song ngữ từ văn bản OCR (Mục 2.2 Kế hoạch 8.8).
+  Future<({String source, List<Question> questions})> generateQuestionsFromOcr({
+    required String ocrText,
+    required String category,
+    int count = 3,
+  }) async {
+    final repo = _repo;
+    if (repo is AIRepositoryImpl) {
+      return repo.generateQuestionsFromOcr(
+        ocrText: ocrText,
+        category: category,
+        count: count,
+      );
+    }
+    return (
+      source: 'demo',
+      questions: AIRepositoryImpl.buildDemoOcrQuestions(
+        ocrText: ocrText,
+        category: category,
+      ),
+    );
+  }
+
+  /// Phân tích thống kê 20 khối kiến thức và lập lộ trình học AI (Mục 2.3 Kế hoạch 8.8).
+  Future<({String source, String summary, List<String> schedule, String tip})>
+      generateStudyPlan(List<CategoryStat> stats) async {
+    final repo = _repo;
+    if (repo is AIRepositoryImpl) {
+      return repo.generateStudyPlan(stats);
+    }
+    return (
+      source: 'demo',
+      summary: 'Hãy ưu tiên ôn tập các khối kiến thức có tỷ lệ đúng dưới 70%.',
+      schedule: const [
+        'Bước 1: Luyện tập từng khối yếu và đọc giải thích AI.',
+        'Bước 2: Làm lại các câu trong Ngân hàng câu sai (Mistake Bank).',
+        'Bước 3: Làm đề thi thử để kiểm tra lại.',
+      ],
+      tip: 'Đọc kỹ câu hỏi song ngữ để nắm chắc thuật ngữ chuyên ngành Flutter.',
+    );
   }
 }

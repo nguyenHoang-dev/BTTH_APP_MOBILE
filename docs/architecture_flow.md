@@ -2,6 +2,7 @@
 
 > [!IMPORTANT]
 > **QUY TẮC ĐỌC & TRIỂN KHAI KIẾN TRÚC:**
+>
 > - Tài liệu này là chuẩn tham chiếu chung cho cả 4 thành viên. Khi đọc sơ đồ luồng hoặc viết code nối giữa các tầng (`Screen` $\leftrightarrow$ `Provider` $\leftrightarrow$ `Repository` $\leftrightarrow$ `Service / Server`), **nếu có bất kỳ điểm nào chưa rõ hoặc thiếu ngữ cảnh thì PHẢI HỎI LẠI NGAY, TUYỆT ĐỐI KHÔNG ĐOÁN MÒ**.
 > - Không tự ý gọi tắt qua các tầng (ví dụ: không gọi `ApiClient` hay `LocalDatabase` trực tiếp từ `Screen`) và không tự ý thay đổi kiểu trả về của `ViewState<T>` khi chưa hỏi ý kiến cả nhóm.
 
@@ -9,12 +10,14 @@
 
 Ứng dụng tách 3 tầng rõ ràng (Clean Architecture rút gọn + Provider):
 
-| Tầng | Thư mục | Trách nhiệm | Được phép phụ thuộc |
-|---|---|---|---|
-| **UI** | `lib/screens/` | Vẽ giao diện, bắt sự kiện, render theo `ViewState` | providers, models |
-| **State / Logic** | `lib/providers/`, `lib/core/logic/` | Quản lý trạng thái, nghiệp vụ (random, chấm điểm) | repositories (interface), models |
-| **Data** | `lib/repositories/`, `lib/services/` | Đọc JSON, SQLite, gọi HTTP | models, core |
-| **Backend** | `server/` | Giữ `GEMINI_API_KEY`, gọi Gemini | – |
+
+| Tầng              | Thư mục                              | Trách nhiệm                                        | Được phép phụ thuộc              |
+| ----------------- | ------------------------------------ | -------------------------------------------------- | -------------------------------- |
+| **UI**            | `lib/screens/`                       | Vẽ giao diện, bắt sự kiện, render theo `ViewState` | providers, models                |
+| **State / Logic** | `lib/providers/`, `lib/core/logic/`  | Quản lý trạng thái, nghiệp vụ (random, chấm điểm)  | repositories (interface), models |
+| **Data**          | `lib/repositories/`, `lib/services/` | Đọc JSON, SQLite, gọi HTTP                         | models, core                     |
+| **Backend**       | `server/`                            | Giữ `GEMINI_API_KEY`, gọi Gemini                   | –                                |
+
 
 ```mermaid
 flowchart TD
@@ -35,16 +38,18 @@ flowchart TD
 
 ### Nguyên tắc bắt buộc (map với Rubric)
 
-| Rubric | Cách đáp ứng |
-|---|---|
-| Tách UI / logic / dữ liệu | UI chỉ gọi Provider; Provider chỉ biết **interface** repository. |
-| Không gọi mạng trong `build()` | Mọi lần tải dữ liệu được kích hoạt trong `initState()` qua `addPostFrameCallback`. |
-| Thay thế được bằng mock | `AppDependencies` (Composition Root) + constructor injection. Test dùng `FakeQuizRepository`, `FakeHistoryRepository`, `DemoAIRepository`, Dio adapter giả. |
-| Timeout + try-catch + lỗi thân thiện | `ApiClient` timeout 15s; mọi lỗi → `AppException(message tiếng Việt)`. Server gọi Gemini có `AbortSignal.timeout(12s)`. |
-| Loading / Error / Empty | `sealed class ViewState<T>` → `switch` trong UI bắt buộc xử lý đủ nhánh. |
-| API key ở server | Key chỉ nằm trong `server/.env` (bị `.gitignore`). App Flutter không có key. |
-| Chế độ Demo | (1) Công tắc Demo trong app; (2) mất mạng → tự fallback mock; (3) server chưa có key → server trả mock. |
-| Hồ sơ AI | `docs/ai/` lưu lịch sử prompt. |
+
+| Rubric                               | Cách đáp ứng                                                                                                                                                |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tách UI / logic / dữ liệu            | UI chỉ gọi Provider; Provider chỉ biết **interface** repository.                                                                                            |
+| Không gọi mạng trong `build()`       | Mọi lần tải dữ liệu được kích hoạt trong `initState()` qua `addPostFrameCallback`.                                                                          |
+| Thay thế được bằng mock              | `AppDependencies` (Composition Root) + constructor injection. Test dùng `FakeQuizRepository`, `FakeHistoryRepository`, `DemoAIRepository`, Dio adapter giả. |
+| Timeout + try-catch + lỗi thân thiện | `ApiClient` timeout 15s; mọi lỗi → `AppException(message tiếng Việt)`. Server gọi Gemini có `AbortSignal.timeout(12s)`.                                     |
+| Loading / Error / Empty              | `sealed class ViewState<T>` → `switch` trong UI bắt buộc xử lý đủ nhánh.                                                                                    |
+| API key ở server                     | Key chỉ nằm trong `server/.env` (bị `.gitignore`). App Flutter không có key.                                                                                |
+| Chế độ Demo                          | (1) Công tắc Demo trong app; (2) mất mạng → tự fallback mock; (3) server chưa có key → server trả mock.                                                     |
+| Hồ sơ AI                             | `docs/ai/` lưu lịch sử prompt.                                                                                                                              |
+
 
 ---
 
@@ -221,13 +226,15 @@ Lỗi: `{ "error": { "message": "<thông báo thân thiện>" } }` với mã 400
 
 Xử lý tại `lib/services/base_url_resolver.dart`:
 
-| Môi trường | Base URL | Lưu trữ lịch sử | Cách chạy |
-|---|---|---|---|
-| Android Emulator | `http://10.0.2.2:3000` | SQLite (`sqflite`) | `flutter emulators --launch pixel_avd` rồi `flutter run -d emulator-5554` |
-| Web (Chrome / Edge) | `http://localhost:3000` | RAM (`InMemoryHistoryRepository`) | `flutter run -d chrome` |
-| iOS Simulator | `http://localhost:3000` | SQLite (`sqflite`) | `flutter run` |
-| Thiết bị thật | IP LAN của máy tính | SQLite (`sqflite`) | `flutter run --dart-define=API_BASE_URL=http://192.168.x.x:3000` |
-| Ghi đè thủ công | giá trị `API_BASE_URL` | theo nền tảng | luôn được ưu tiên nếu có |
+
+| Môi trường          | Base URL                | Lưu trữ lịch sử                   | Cách chạy                                                                 |
+| ------------------- | ----------------------- | --------------------------------- | ------------------------------------------------------------------------- |
+| Android Emulator    | `http://10.0.2.2:3000`  | SQLite (`sqflite`)                | `flutter emulators --launch pixel_avd` rồi `flutter run -d emulator-5554` |
+| Web (Chrome / Edge) | `http://localhost:3000` | RAM (`InMemoryHistoryRepository`) | `flutter run -d chrome`                                                   |
+| iOS Simulator       | `http://localhost:3000` | SQLite (`sqflite`)                | `flutter run`                                                             |
+| Thiết bị thật       | IP LAN của máy tính     | SQLite (`sqflite`)                | `flutter run --dart-define=API_BASE_URL=http://192.168.x.x:3000`          |
+| Ghi đè thủ công     | giá trị `API_BASE_URL`  | theo nền tảng                     | luôn được ưu tiên nếu có                                                  |
+
 
 > Thiết bị thật nhưng quên `API_BASE_URL` → request lỗi kết nối → `AIRepositoryImpl` tự fallback Demo, app không bị crash.
 
